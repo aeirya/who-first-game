@@ -153,7 +153,8 @@ async function route(req, res) {
       if (room.status !== 'playing' || !room.game || room.game.status !== 'question') return send(res, 409, { error: 'This question is not accepting votes.' });
       if (!room.joined.has(body.playerId)) return send(res, 403, { error: 'Join the room before voting.' });
       if (body.questionIndex !== room.game.questionIndex) return send(res, 409, { error: 'The room has moved to another question.' });
-      if (!room.players.some(player => player.id === body.targetPlayerId)) return send(res, 404, { error: 'That friend is not in this room.' });
+      if (body.targetPlayerId && !room.players.some(player => player.id === body.targetPlayerId)) return send(res, 404, { error: 'That friend is not in this room.' });
+      if (body.secondTargetPlayerId && !body.targetPlayerId) return send(res, 400, { error: 'A second choice needs a first choice.' });
       if (body.secondTargetPlayerId && !room.players.some(player => player.id === body.secondTargetPlayerId)) return send(res, 404, { error: 'That second choice is not in this room.' });
       if (body.secondTargetPlayerId === body.targetPlayerId) return send(res, 400, { error: 'Choose a different friend for your second choice.' });
       if (room.game.votes[body.playerId]) return send(res, 409, { error: 'You already voted on this question.' });
@@ -164,7 +165,7 @@ async function route(req, res) {
         for (const vote of Object.values(room.game.votes)) {
           const primary = typeof vote === 'string' ? vote : vote.targetPlayerId;
           const second = typeof vote === 'string' ? null : vote.secondTargetPlayerId;
-          room.game.results[primary] = (room.game.results[primary] || 0) + 1;
+          if (primary) room.game.results[primary] = (room.game.results[primary] || 0) + 1;
           if (second) room.game.secondResults[second] = (room.game.secondResults[second] || 0) + 1;
         }
         room.game.status = 'results';

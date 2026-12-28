@@ -49,7 +49,9 @@ function publicRoom(room) {
       questionIndex: room.game.questionIndex,
       submittedCount: Object.keys(room.game.votes).length,
       submittedPlayerIds: Object.keys(room.game.votes),
-      results: room.game.status === 'results' ? room.game.results : null
+      results: room.game.status === 'results' ? room.game.results : null,
+      ballots: room.game.status === 'results' || room.game.status === 'done' ? Object.entries(room.game.votes || {}).map(([voterId, targetPlayerId]) => ({ voterId, targetPlayerId })) : null,
+      history: room.game.history || []
     } : null,
     createdAt: room.createdAt
   };
@@ -121,7 +123,7 @@ async function route(req, res) {
       if (!body.hostToken || body.hostToken !== room.hostToken) return send(res, 403, { error: 'Only the host can start this room.' });
       if (room.joined.size < 1) return send(res, 409, { error: 'At least one player must join.' });
       room.status = 'playing';
-      room.game = { status: 'question', questionIndex: 0, votes: {}, results: null };
+      room.game = { status: 'question', questionIndex: 0, votes: {}, results: null, history: [] };
       return send(res, 200, { room: publicRoom(room) });
     }
     if (req.method === 'POST' && action === 'questions') {
@@ -160,6 +162,7 @@ async function route(req, res) {
       if (!room.game || room.game.status !== 'results') return send(res, 409, { error: 'Wait until everyone has voted.' });
       if (body.questionIndex !== room.game.questionIndex) return send(res, 409, { error: 'The room has already moved on.' });
       const totalQuestions = room.questions.filter(question => question.picked).length;
+      room.game.history.push({ questionIndex: room.game.questionIndex, results: { ...(room.game.results || {}) }, ballots: Object.entries(room.game.votes).map(([voterId, targetPlayerId]) => ({ voterId, targetPlayerId })) });
       if (room.game.questionIndex + 1 >= totalQuestions) {
         room.game.status = 'done';
         room.status = 'done';

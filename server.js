@@ -184,7 +184,7 @@ async function route(req, res) {
   if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     return send(res, 404, 'Not found', 'text/plain; charset=utf-8');
   }
-  const type = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
+  const type = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : /\.(?:jpe?g)$/i.test(file) ? 'image/jpeg' : 'application/octet-stream';
   res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(file).pipe(res);

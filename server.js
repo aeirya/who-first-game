@@ -71,8 +71,11 @@ async function route(req, res) {
     if (!Array.isArray(body.players) || body.players.length < 1 || !Array.isArray(body.questions)) {
       return send(res, 400, { error: 'A room needs players and questions.' });
     }
+    const requestedId = typeof body.roomId === 'string' ? body.roomId.toLowerCase() : '';
+    if (requestedId && !/^[a-z]{4}$/.test(requestedId)) return send(res, 400, { error: 'Room IDs must contain four lowercase letters.' });
+    if (requestedId && rooms.has(requestedId)) return send(res, 409, { error: 'That room ID is already in use.' });
     const room = {
-      id: makeRoomId(),
+      id: requestedId || makeRoomId(),
       hostToken: crypto.randomBytes(24).toString('base64url'),
       lang: body.lang === 'fa' ? 'fa' : 'en',
       players: body.players.slice(0, 30).map(p => ({
@@ -199,7 +202,12 @@ async function route(req, res) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); }
   catch { return send(res, 400, 'Bad URL', 'text/plain; charset=utf-8'); }
-  const requested = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const roomRoute = pathname.match(/^\/r-([a-z]{4})\/?$/i);
+  if (roomRoute && pathname.endsWith('/')) {
+    res.writeHead(308, { location: `/r-${roomRoute[1].toLowerCase()}`, 'cache-control': 'no-store' });
+    return res.end();
+  }
+  const requested = pathname === '/' || roomRoute ? 'index.html' : pathname.replace(/^\/+/, '');
   const file = path.resolve(root, requested);
   if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     return send(res, 404, 'Not found', 'text/plain; charset=utf-8');

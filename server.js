@@ -56,7 +56,8 @@ function publicRoom(room) {
       submittedCount: Object.keys(room.game.votes).length,
       submittedPlayerIds: Object.keys(room.game.votes),
       results: room.game.status === 'results' ? room.game.results : null,
-      ballots: room.game.status === 'results' || room.game.status === 'done' ? Object.entries(room.game.votes || {}).map(([voterId, targetPlayerId]) => ({ voterId, targetPlayerId })) : null,
+      secondResults: room.game.status === 'results' ? (room.game.secondResults || {}) : null,
+      ballots: room.game.status === 'results' || room.game.status === 'done' ? Object.entries(room.game.votes || {}).map(([voterId, vote]) => ({ voterId, targetPlayerId: typeof vote === 'string' ? vote : vote.targetPlayerId, secondTargetPlayerId: typeof vote === 'string' ? null : vote.secondTargetPlayerId || null })) : null,
       history: room.game.history || []
     } : null,
     createdAt: room.createdAt
@@ -129,7 +130,7 @@ async function route(req, res) {
       if (!body.hostToken || body.hostToken !== room.hostToken) return send(res, 403, { error: 'Only the host can start this room.' });
       if (room.joined.size < 1) return send(res, 409, { error: 'At least one player must join.' });
       room.status = 'playing';
-      room.game = { status: 'question', questionIndex: 0, votes: {}, results: null, history: [] };
+      room.game = { status: 'question', questionIndex: 0, votes: {}, results: null, secondResults: null, history: [] };
       return send(res, 200, { room: publicRoom(room) });
     }
     if (req.method === 'POST' && action === 'questions') {
@@ -153,11 +154,19 @@ async function route(req, res) {
       if (!room.joined.has(body.playerId)) return send(res, 403, { error: 'Join the room before voting.' });
       if (body.questionIndex !== room.game.questionIndex) return send(res, 409, { error: 'The room has moved to another question.' });
       if (!room.players.some(player => player.id === body.targetPlayerId)) return send(res, 404, { error: 'That friend is not in this room.' });
+      if (body.secondTargetPlayerId && !room.players.some(player => player.id === body.secondTargetPlayerId)) return send(res, 404, { error: 'That second choice is not in this room.' });
+      if (body.secondTargetPlayerId === body.targetPlayerId) return send(res, 400, { error: 'Choose a different friend for your second choice.' });
       if (room.game.votes[body.playerId]) return send(res, 409, { error: 'You already voted on this question.' });
-      room.game.votes[body.playerId] = body.targetPlayerId;
+      room.game.votes[body.playerId] = { targetPlayerId: body.targetPlayerId, secondTargetPlayerId: body.secondTargetPlayerId || null };
       if (Object.keys(room.game.votes).length >= room.joined.size) {
         room.game.results = {};
-        for (const target of Object.values(room.game.votes)) room.game.results[target] = (room.game.results[target] || 0) + 1;
+        room.game.secondResults = {};
+        for (const vote of Object.values(room.game.votes)) {
+          const primary = typeof vote === 'string' ? vote : vote.targetPlayerId;
+          const second = typeof vote === 'string' ? null : vote.secondTargetPlayerId;
+          room.game.results[primary] = (room.game.results[primary] || 0) + 1;
+          if (second) room.game.secondResults[second] = (room.game.secondResults[second] || 0) + 1;
+        }
         room.game.status = 'results';
       }
       return send(res, 200, { room: publicRoom(room) });
@@ -168,7 +177,7 @@ async function route(req, res) {
       if (!room.game || room.game.status !== 'results') return send(res, 409, { error: 'Wait until everyone has voted.' });
       if (body.questionIndex !== room.game.questionIndex) return send(res, 409, { error: 'The room has already moved on.' });
       const totalQuestions = room.questions.filter(question => question.picked).length;
-      room.game.history.push({ questionIndex: room.game.questionIndex, results: { ...(room.game.results || {}) }, ballots: Object.entries(room.game.votes).map(([voterId, targetPlayerId]) => ({ voterId, targetPlayerId })) });
+      room.game.history.push({ questionIndex: room.game.questionIndex, results: { ...(room.game.results || {}) }, secondResults: { ...(room.game.secondResults || {}) }, ballots: Object.entries(room.game.votes).map(([voterId, vote]) => ({ voterId, targetPlayerId: typeof vote === 'string' ? vote : vote.targetPlayerId, secondTargetPlayerId: typeof vote === 'string' ? null : vote.secondTargetPlayerId || null })) });
       if (room.game.questionIndex + 1 >= totalQuestions) {
         room.game.status = 'done';
         room.status = 'done';
@@ -177,6 +186,7 @@ async function route(req, res) {
         room.game.status = 'question';
         room.game.votes = {};
         room.game.results = null;
+        room.game.secondResults = null;
       }
       return send(res, 200, { room: publicRoom(room) });
     }

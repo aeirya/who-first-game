@@ -12,6 +12,12 @@ const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || '127.0.0.1';
 const maxBody = 1024 * 1024;
 
+function makeRoomId() {
+  let id;
+  do { id = Array.from({ length: 4 }, () => String.fromCharCode(97 + crypto.randomInt(26))).join(''); } while (rooms.has(id));
+  return id;
+}
+
 function send(res, status, value, type = 'application/json; charset=utf-8') {
   const body = type.startsWith('application/json') ? JSON.stringify(value) : value;
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
@@ -65,7 +71,7 @@ async function route(req, res) {
       return send(res, 400, { error: 'A room needs players and questions.' });
     }
     const room = {
-      id: crypto.randomBytes(6).toString('base64url'),
+      id: makeRoomId(),
       hostToken: crypto.randomBytes(24).toString('base64url'),
       lang: body.lang === 'fa' ? 'fa' : 'en',
       players: body.players.slice(0, 30).map(p => ({

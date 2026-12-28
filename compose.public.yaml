@@ -1,0 +1,17 @@
+services:
+  who-first-relay:
+    build: .
+    image: who-first-relay:public
+    container_name: who-first-relay
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+      ROOM_PUBLIC_URL: ${ROOM_PUBLIC_URL:?Set ROOM_PUBLIC_URL in the host-only .env file}
+    ports:
+      - "${PUBLIC_BIND_ADDRESS:-0.0.0.0}:${PUBLIC_BIND_PORT:-4173}:4173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

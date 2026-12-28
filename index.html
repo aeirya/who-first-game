@@ -285,3 +285,36 @@ async function advanceRoomQuestion(){try{const data=await apiRoom('/'+encodeURIC
 function castVote(){if(roomRole&&roomInfo?.game)return castRoomVote();let players=activePlayers();if(selected===null){toast(state.lang==='fa'?'یه نفر رو انتخاب کن':'Pick a friend first');return}votes[selected]++;if(voter<players.length-1){voter++;selected=null;$('#gameIdentity').innerHTML=gamePlayerBadge(players[voter]);$('#turnBadge').textContent=txt('turn');document.querySelectorAll('[data-choice]').forEach(x=>x.classList.remove('selected'));$('#choices').classList.remove('has-selection');$('#voteBtn').textContent=txt('nextVoter');return}round.push({question:jar().filter(q=>q.picked)[qi].text,votes:[...votes]});$('#choices').classList.add('hidden');$('#voteBtn').classList.add('hidden');$('#resultTitle').textContent=txt('result');let total=votes.reduce((a,b)=>a+b,0)||1;$('#resultRows').innerHTML=renderPieReport(players,votes,total);$('#results').classList.add('visible');$('#nextBtn').onclick=advance;$('#exportBtn').onclick=exportCSV}
 function advance(){if(roomRole&&roomInfo?.game)return advanceRoomQuestion();qi++;if(qi>=jar().filter(q=>q.picked).length){$('#game').classList.remove('open');toast(txt('done'))}else showQuestion()}function exportCSV(){let rows=['Question,Friend,Votes,Share'],votePlayers=roomRole&&roomInfo?roomInfo.players:activePlayers();round.forEach(r=>{let total=r.votes.reduce((a,b)=>a+b,0)||1;r.votes.forEach((n,i)=>{const player=votePlayers[i];if(player)rows.push('"'+r.question.replaceAll('"','""')+'","'+displayName(player).replaceAll('"','""')+'",'+n+','+Math.round(n/total*100)+'%')})});let blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='who-first-results.csv';a.click();URL.revokeObjectURL(a.href)}$('#closeGame').onclick=()=>$('#game').classList.remove('open');document.addEventListener('keydown',e=>{if(!$('#game').classList.contains('open'))return;if(e.target.matches('input,textarea,select,[contenteditable=true]'))return;if(/^[1-9]$/.test(e.key)){const b=document.querySelector(`[data-choice="${Number(e.key)-1}"]`);if(b){e.preventDefault();b.click()}return}if(e.key==='Enter'||e.key==='Return'){if(!$('#voteBtn').classList.contains('hidden')){e.preventDefault();castVote()}}});render();if(roomImported)toast(txt('roomLoaded'));const joinRoomId=new URLSearchParams(location.hash.slice(1)).get('join');if(joinRoomId)openJoinRoom(joinRoomId);
 </script></body></html>
+<style>
+/* Desktop home and lobby use the available width instead of growing downward. */
+body.home .wrap,body.lobby .wrap{max-width:none;width:100%;padding-inline:clamp(18px,3.2vw,60px)}
+body.home .wizard,body.lobby .wizard{width:100%;max-width:none}
+body.home .home-shell{height:auto;min-height:0;overflow:visible;padding:0 0 10px}
+body.home .home-crew{flex:none;min-height:0;overflow:visible;justify-content:center;align-content:center;gap:8px clamp(10px,1.2vw,22px);padding:4px 0 12px}
+body.home .home-person{width:clamp(104px,12vw,178px);margin:0;flex:0 1 auto}
+body.home .home-add{width:clamp(104px,12vw,178px);flex:0 1 auto}
+body.home .home-center{flex:0 1 auto;min-width:clamp(230px,24vw,360px);padding:8px clamp(8px,1.3vw,20px);gap:14px}
+body.home .home-center h1{font-size:clamp(36px,4vw,60px)}
+body.home .home-questions{width:100%;max-width:none;margin:4px auto 0}
+body.home .home-question-scroll{overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
+body.home .home-question-scroll::-webkit-scrollbar{display:none}
+body.lobby .lobby-shell{width:min(1480px,100%);padding:4px 8px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:start}
+body.lobby .lobby-head{grid-column:1/-1;margin:0 0 2px}
+body.lobby .lobby-link{grid-column:1/-1;padding:10px 14px}
+body.lobby .lobby-link label{margin-bottom:4px}
+body.lobby .lobby-joined,body.lobby .lobby-pick{margin:0;min-height:0;padding:16px 18px}
+body.lobby .lobby-joined h2,body.lobby .lobby-pick h2{margin-bottom:12px}
+body.lobby .lobby-anticipation{grid-column:1;min-height:88px;margin:0;padding:12px 20px}
+body.lobby .lobby-actions{grid-column:2;margin:0;gap:10px}
+body.lobby .lobby-start{grid-column:2;min-height:48px;margin:0 auto}
+body.lobby .lobby-shell:has(.lobby-link) .lobby-head{grid-row:1}
+body.lobby .lobby-shell:has(.lobby-link) .lobby-link{grid-row:2}
+body.lobby .lobby-shell:has(.lobby-link) .lobby-joined,body.lobby .lobby-shell:has(.lobby-link) .lobby-pick{grid-row:3}
+body.lobby .lobby-shell:has(.lobby-link) .lobby-anticipation,body.lobby .lobby-shell:has(.lobby-link) .lobby-actions{grid-row:4}
+body.lobby .lobby-shell:has(.lobby-link) .lobby-start{grid-row:5}
+.game-card:has(.results.visible){justify-content:flex-start;padding-top:clamp(36px,6vh,76px)}
+.game-card:has(.results.visible) .game-question{margin-bottom:10px}
+.game-card:has(.results.visible) .results{margin-top:8px}
+@media(max-width:900px){body.home .home-person,body.home .home-add{width:clamp(92px,16vw,150px)}body.home .home-center{min-width:220px}}
+@media(max-width:640px){body.home .wrap,body.lobby .wrap{padding-inline:14px}body.home .home-crew{gap:9px 5px;padding:4px 0 10px}body.home .home-person,body.home .home-add{width:28vw;max-width:155px}body.home .home-center{flex-basis:100%;min-width:155px;padding:9px}body.home .home-questions{width:100%}body.home .home-question-scroll{overflow-x:auto}body.lobby .lobby-shell{width:100%;display:block;padding:9px 0 20px}body.lobby .lobby-head{margin:4px 0 12px}body.lobby .lobby-link{margin-bottom:12px}body.lobby .lobby-joined,body.lobby .lobby-pick{margin-top:12px}body.lobby .lobby-anticipation{margin-top:12px}body.lobby .lobby-actions{margin-top:12px}body.lobby .lobby-start{margin:12px auto 0}.game-card:has(.results.visible){padding-top:18px}}
+</style>

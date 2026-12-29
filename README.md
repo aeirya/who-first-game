@@ -36,7 +36,7 @@ Use `compose.public.yaml` on the public Docker host. Set `ROOM_PUBLIC_URL`, `PUB
 
 ## GitHub Pages with the K3 room API
 
-The game is served from `https://aeirya.github.io/games/who-first/` as a static folder on the personal Pages site. New room links use `https://aeirya.github.io/games/who-first/#join=abcd`; the room code itself is four lowercase letters. Older `r-abcd` links and typed codes remain accepted for compatibility.
+The game is served from `https://aeirya.github.io/games/who-first/` as a static folder on the personal Pages site. New room links use the clean path `https://aeirya.github.io/games/who-first/abcd`; the room code itself is four lowercase letters. The personal site’s root `404.html` fallback loads the game for those four-letter room paths. Older `r-abcd` links and typed codes remain accepted for compatibility.
 
 The room API is hosted on K3 behind `https://core.kmanweb.com/game/who-first-room`; the Nginx gateway proxies that path to the relay and allows CORS from `https://aeirya.github.io`. The old `/who-first-room` API path remains as an alias. Rooms remain in relay memory and expire after six hours, so restarting the relay clears active rooms.
 

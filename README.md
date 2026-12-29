@@ -36,8 +36,8 @@ Use `compose.public.yaml` on the public Docker host. Set `ROOM_PUBLIC_URL`, `PUB
 
 ## GitHub Pages with the K3 room API
 
-The public Pages build serves the static game at `https://aeirya.github.io/who-first-game/`. The build also publishes `404.html` so room links such as `/who-first-game/r-abcd` load the app directly. The room API remains on K3 behind `https://core.kmanweb.com/who-first-room`; the Nginx gateway must proxy that path to the relay and allow CORS from `https://aeirya.github.io`.
+The game is served from `https://aeirya.github.io/games/who-first/` as a static folder on the personal Pages site. New room links use `https://aeirya.github.io/games/who-first/#join=abcd`; the room code itself is four lowercase letters. Older `r-abcd` links and typed codes remain accepted for compatibility.
 
-Pushes to `master` publish Pages with the workflow in `.github/workflows/pages.yml`. `scripts/build-pages.mjs` generates the project-site base path and public API address. Rooms are still held in relay memory and expire after six hours, so restarting the relay clears active rooms.
+The room API is hosted on K3 behind `https://core.kmanweb.com/game/who-first-room`; the Nginx gateway proxies that path to the relay and allows CORS from `https://aeirya.github.io`. The old `/who-first-room` API path remains as an alias. Rooms remain in relay memory and expire after six hours, so restarting the relay clears active rooms.
 
-The proxy location used by the K3 host is recorded in `deploy/nginx-who-first-room-location.conf` and belongs inside the TLS `server` block for `core.kmanweb.com`.
+The game Pages build workflow remains available at `.github/workflows/pages.yml`. `scripts/build-pages.mjs` accepts `PAGES_BASE_PATH`, `ROOM_API_BASE`, and `PAGES_OUTPUT_DIR` so the static app can also be built into the personal site’s `games/who-first/` folder. The proxy locations used by K3 are recorded in `deploy/nginx-who-first-room-location.conf` and belong inside the TLS `server` block for `core.kmanweb.com`.

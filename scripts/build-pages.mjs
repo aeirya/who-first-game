@@ -3,9 +3,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const output = resolve(root, '_site');
-const basePath = process.env.PAGES_BASE_PATH || '/who-first-game/';
-const apiBase = process.env.ROOM_API_BASE || 'https://core.kmanweb.com/who-first-room';
+const output = resolve(process.env.PAGES_OUTPUT_DIR || resolve(root, '_site'));
+const basePath = process.env.PAGES_BASE_PATH || '/games/who-first/';
+const apiBase = process.env.ROOM_API_BASE || 'https://core.kmanweb.com/game/who-first-room';
 const publicOrigin = process.env.PAGES_PUBLIC_ORIGIN || 'https://aeirya.github.io';
 
 if (!basePath.startsWith('/') || !basePath.endsWith('/')) throw new Error('PAGES_BASE_PATH must start and end with /.');

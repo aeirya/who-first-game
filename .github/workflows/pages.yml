@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: 22
       - name: Build Pages site
+        env:
+          PAGES_BASE_PATH: /who-first-game/
+          ROOM_API_BASE: https://core.kmanweb.com/game/who-first-room
         run: node scripts/build-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

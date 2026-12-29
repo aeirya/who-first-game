@@ -202,12 +202,13 @@ async function route(req, res) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); }
   catch { return send(res, 400, 'Bad URL', 'text/plain; charset=utf-8'); }
-  const roomRoute = pathname.match(/^\/r-([a-z]{4})\/?$/i);
-  if (roomRoute && pathname.endsWith('/')) {
-    res.writeHead(308, { location: `/r-${roomRoute[1].toLowerCase()}`, 'cache-control': 'no-store' });
+  const roomRoute = pathname.match(/^\/([a-z]{4})\/?$/i);
+  const legacyRoomRoute = pathname.match(/^\/r-([a-z]{4})\/?$/i);
+  if ((roomRoute || legacyRoomRoute) && pathname.endsWith('/')) {
+    res.writeHead(308, { location: `/${(roomRoute || legacyRoomRoute)[1].toLowerCase()}`, 'cache-control': 'no-store' });
     return res.end();
   }
-  const requested = pathname === '/' || roomRoute ? 'index.html' : pathname.replace(/^\/+/, '');
+  const requested = pathname === '/' || roomRoute || legacyRoomRoute ? 'index.html' : pathname.replace(/^\/+/, '');
   const file = path.resolve(root, requested);
   if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     return send(res, 404, 'Not found', 'text/plain; charset=utf-8');

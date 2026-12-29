@@ -33,3 +33,11 @@ The manifest is in `k8s/room-service.yaml`. With Kiri installed, run `./deploy-k
 ## Public K3 deployment
 
 Use `compose.public.yaml` on the public Docker host. Set `ROOM_PUBLIC_URL`, `PUBLIC_BIND_ADDRESS`, and `PUBLIC_BIND_PORT` in a host-only `.env` file. Keep that file out of Git; the checked-in config uses environment variables so the host address stays outside the repository.
+
+## GitHub Pages with the K3 room API
+
+The public Pages build serves the static game at `https://aeirya.github.io/who-first-game/`. The build also publishes `404.html` so room links such as `/who-first-game/r-abcd` load the app directly. The room API remains on K3 behind `https://core.kmanweb.com/who-first-room`; the Nginx gateway must proxy that path to the relay and allow CORS from `https://aeirya.github.io`.
+
+Pushes to `master` publish Pages with the workflow in `.github/workflows/pages.yml`. `scripts/build-pages.mjs` generates the project-site base path and public API address. Rooms are still held in relay memory and expire after six hours, so restarting the relay clears active rooms.
+
+The proxy location used by the K3 host is recorded in `deploy/nginx-who-first-room-location.conf` and belongs inside the TLS `server` block for `core.kmanweb.com`.
